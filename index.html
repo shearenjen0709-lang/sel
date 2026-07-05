@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今仔日的心情氣象台：台語情緒互動學習網</title>
+    <!-- 引入 Tailwind CSS 進行精緻視覺排版 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Vue 3 全域版建構互動響應式狀態 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- 引入 html2canvas 實現網頁證書高解析度轉圖下載功能 (免受 iFrame 限制影響) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- 引入 Font Awesome 向量圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 載入溫馨童趣 Google 字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #eef2f6 0%, #f0f9ff 100%);
+            overflow-x: hidden;
+        }
+        
+        /* 3D 閃卡翻轉動畫 */
+        .card-perspective {
+            perspective: 1200px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .card-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1.5rem;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        
+        /* 自然律動與漂浮動畫，增添小學生親和感 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+        .float-element {
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-slow {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.95; }
+        }
+        .pulse-element {
+            animation: pulse-slow 3s ease-in-out infinite;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 證書下載與列印專屬排版優化 */
+        @media print {
+            body {
+                background: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            header, nav, .no-print, footer {
+                display: none !important;
+            }
+            .print-certificate-container {
+                box-shadow: none !important;
+                border-width: 6px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                padding: 2rem !important;
+                margin: 0 !important;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) scale(1) !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-12">
+    <div id="app" class="max-w-6xl mx-auto px-4 py-6" v-cloak>
+        
+        <!-- 頂部標頭 -->
+        <header class="text-center my-6 space-y-2 no-print">
+            <div class="inline-flex items-center gap-3 bg-white px-6 py-2.5 rounded-full shadow-md border border-sky-100 float-element">
+                <span class="text-3xl">☀️</span>
+                <span class="text-sm font-black text-sky-600 tracking-wider">台語日常問候 ‧ 社會情緒學習 (SEL)</span>
+                <span class="text-3xl">🌈</span>
+            </div>
+            <h1 class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight mt-3">
+                今仔日的心情氣象台
+            </h1>
+            <p class="text-sm md:text-base text-slate-500 font-bold max-w-xl mx-auto leading-relaxed">
+                用最親切的「台語」播報我們心中的情緒氣候！不管是大晴天還是落雨天，每一種心情都是身體珍貴的寶貝。
+            </p>
+        </header>
+
+        <!-- 導覽切換頁籤 -->
+        <nav class="flex justify-center flex-wrap gap-2 md:gap-3 my-6 no-print">
+            <button @click="currentTab = 'explorer'" 
+                    :class="currentTab === 'explorer' ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/30' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'"
+                    class="px-5 py-3 rounded-2xl font-bold text-base transition-all duration-300 flex items-center gap-2">
+                <span>📚</span> 閃卡自修室
+            </button>
+            <button @click="currentTab = 'matchGame'" 
+                    :class="currentTab === 'matchGame' ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'"
+                    class="px-5 py-3 rounded-2xl font-bold text-base transition-all duration-300 flex items-center gap-2">
+                <span>🎮</span> 氣象配對賽
+            </button>
+            <button @click="currentTab = 'empathyGame'" 
+                    :class="currentTab === 'empathyGame' ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'"
+                    class="px-5 py-3 rounded-2xl font-bold text-base transition-all duration-300 flex items-center gap-2">
+                <span>❤️</span> 暖心小天使
+            </button>
+            <button @click="currentTab = 'checkin'" 
+                    :class="currentTab === 'checkin' ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'"
+                    class="px-5 py-3 rounded-2xl font-bold text-base transition-all duration-300 flex items-center gap-2">
+                <span>🎤</span> 心情播報台
+            </button>
+            <button @click="currentTab = 'certificate'" 
+                    :class="currentTab === 'certificate' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'"
+                    class="px-5 py-3 rounded-2xl font-bold text-base transition-all duration-300 flex items-center gap-2">
+                <span>🏆</span> 榮譽獎狀
+            </button>
+        </nav>
+
+        <!-- 浮動通知 (Toast) -->
+        <div v-if="toast.show" 
+             class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce border border-slate-800 text-sm font-bold">
+            <span class="text-xl">{{ toast.icon }}</span>
+            <span>{{ toast.message }}</span>
+        </div>
+
+        <!-- ==================== TAB 1: 閃卡自修室 ==================== -->
+        <section v-if="currentTab === 'explorer'" class="space-y-6 animate-fadeIn">
+            <!-- 分類篩選 -->
+            <div class="flex justify-center gap-2 flex-wrap">
+                <button v-for="cat in categories" 
+                        :key="cat.id"
+                        @click="selectedCategory = cat.id"
+                        :class="selectedCategory === cat.id ? 'bg-amber-100 text-amber-800 border-amber-300 shadow-sm' : 'bg-white text-slate-500 hover:bg-slate-50 border-slate-200'"
+                        class="px-4 py-2 rounded-xl text-sm font-black border transition-all">
+                    {{ cat.name }}
+                </button>
+            </div>
+
+            <!-- 閃卡格點 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div v-for="(card, idx) in filteredCards" 
+                     :key="idx" 
+                     class="card-perspective h-[260px] cursor-pointer"
+                     @click="toggleCard(card)">
+                    <div :class="{'card-flipped': card.isFlipped}" class="card-inner shadow-lg rounded-3xl">
+                        <!-- 閃卡正面 -->
+                        <div class="card-front bg-white border-2 border-slate-100 p-6 flex flex-col justify-between">
+                            <div class="flex justify-between items-start">
+                                <span class="bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-bold">
+                                    {{ getCardCategoryName(card) }}
+                                </span>
+                                <span class="text-3xl">{{ getEmojiFromCard(card) }}</span>
+                            </div>
+                            <div class="my-auto space-y-2 text-center">
+                                <h3 class="text-2xl font-black text-slate-800">{{ extractMainText(card.front.text) }}</h3>
+                                <p class="text-base font-black text-amber-600 font-serif">{{ extractPinyin(card.front.text) }}</p>
+                            </div>
+                            <div class="flex gap-2 z-10">
+                                <button @click.stop="speakText(card)" 
+                                        :disabled="ttsLoading"
+                                        class="flex-1 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-white font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all">
+                                    <span v-if="ttsLoading"><i class="fa-solid fa-spinner animate-spin"></i></span>
+                                    <span v-else>🔊 聽台語</span>
+                                </button>
+                                <span class="text-xs text-slate-400 font-bold self-content py-2 px-1">點擊看解釋 ➔</span>
+                            </div>
+                        </div>
+
+                        <!-- 閃卡背面 -->
+                        <div class="card-back bg-amber-50/90 border-2 border-amber-300 p-6 flex flex-col justify-between">
+                            <div class="space-y-3">
+                                <span class="bg-amber-200 text-amber-800 text-xs px-2.5 py-1 rounded-full font-bold inline-block">💡 意思與情境例句</span>
+                                <p class="text-slate-700 text-sm font-bold leading-relaxed">{{ card.back.text }}</p>
+                                <div class="bg-white/80 p-3 rounded-xl border border-amber-200/50">
+                                    <p class="text-xs font-black text-slate-500">情境引導：</p>
+                                    <p class="text-xs text-slate-700 font-bold italic">{{ card.hint.text }}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button @click.stop="speakHint(card)"
+                                        :disabled="ttsLoading"
+                                        class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1 transition-all">
+                                    🔊 聽例句台語
+                                </button>
+                                <button @click.stop="toggleCard(card)" 
+                                        class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-3 rounded-xl text-xs transition-all">
+                                    返回
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: 氣象配對賽 ==================== -->
+        <section v-if="currentTab === 'matchGame'" class="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-sky-100 max-w-2xl mx-auto animate-fadeIn">
+            <div v-if="!matchGame.isFinished" class="space-y-6">
+                <!-- 進度條 -->
+                <div class="flex justify-between items-center text-sm font-bold text-slate-400">
+                    <span>關卡進度: {{ matchGame.currentIndex + 1 }} / {{ matchGame.questions.length }}</span>
+                    <span class="text-sky-600">目前分數: {{ matchGame.score }} 分</span>
+                </div>
+                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                    <div class="bg-sky-500 h-full transition-all duration-300" :style="{width: ((matchGame.currentIndex + 1)/matchGame.questions.length)*100 + '%'}"></div>
+                </div>
+
+                <!-- 題目氣象大圖 -->
+                <div class="text-center py-6 bg-sky-50 rounded-3xl border border-sky-100 relative overflow-hidden">
+                    <span class="text-8xl block animate-bounce">{{ matchGame.currentQuestion.emoji }}</span>
+                    <h2 class="text-2xl font-black text-slate-800 mt-4">{{ matchGame.currentQuestion.title }}</h2>
+                    <p class="text-sm text-slate-500 font-bold mt-1">請找出對應此氣象與意境的「台語情緒語詞」：</p>
+                </div>
+
+                <!-- 選項格點 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button v-for="opt in matchGame.currentQuestion.options" 
+                            :key="opt.word"
+                            @click="selectMatchOption(opt)"
+                            :disabled="matchGame.selectedAnswer !== null"
+                            :class="getOptionClass(opt)"
+                            class="p-4 rounded-2xl border-2 text-left transition-all duration-200 flex flex-col justify-center space-y-1 relative">
+                        <span class="text-lg font-black">{{ opt.word }}</span>
+                        <span class="text-xs font-bold text-slate-400 font-serif">{{ opt.pinyin }}</span>
+                        <span class="text-xs text-slate-500 font-bold mt-1">意：{{ opt.meaning }}</span>
+                        
+                        <!-- 答對/答錯圖示 -->
+                        <span v-if="matchGame.selectedAnswer === opt.word && opt.isCorrect" class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-emerald-500">🎉</span>
+                        <span v-else-if="matchGame.selectedAnswer === opt.word && !opt.isCorrect" class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-rose-500">❌</span>
+                    </button>
+                </div>
+
+                <!-- 下一題按鈕 -->
+                <div class="flex justify-end pt-4" v-if="matchGame.selectedAnswer !== null">
+                    <button @click="nextMatchQuestion" 
+                            class="bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-md transition-all">
+                        {{ matchGame.currentIndex === matchGame.questions.length - 1 ? '觀看最終成績 ➔' : '下一題 ➔' }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- 遊戲結束報告 -->
+            <div v-else class="text-center py-8 space-y-6">
+                <span class="text-7xl block">🏆</span>
+                <h3 class="text-2xl font-black text-slate-800">氣象配對挑戰賽 圓滿成功！</h3>
+                <div class="bg-sky-50 p-6 rounded-3xl inline-block border border-sky-100">
+                    <p class="text-sm text-slate-500 mb-1">您的總得分</p>
+                    <p class="text-5xl font-black text-sky-600">{{ matchGame.score }} <span class="text-lg text-slate-400">分</span></p>
+                </div>
+                <p class="text-slate-500 text-sm max-w-sm mx-auto leading-relaxed">
+                    孩子，你對台語情緒詞彙和天氣的對照已經非常有概念囉！繼續保持！
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                    <button @click="restartMatchGame" 
+                            class="w-full sm:w-auto bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-lg shadow-sky-500/20 transition-all duration-200">
+                        🔄 重新挑戰
+                    </button>
+                    <button @click="currentTab = 'certificate'" 
+                            class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-lg shadow-indigo-500/20 transition-all duration-200 flex items-center justify-center gap-2">
+                        🏆 領取情緒達人證書 ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: 暖心小天使 (SEL 同理心挑戰) ==================== -->
+        <section v-if="currentTab === 'empathyGame'" class="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-rose-100 max-w-2xl mx-auto animate-fadeIn">
+            <div v-if="!empathyGame.isFinished" class="space-y-6">
+                <!-- 進度與愛心 -->
+                <div class="flex justify-between items-center text-sm font-bold text-slate-400">
+                    <span>關懷案例: {{ empathyGame.currentIndex + 1 }} / {{ empathyGame.scenarios.length }}</span>
+                    <span class="text-rose-600 font-black">❤️ 獲得天使愛心: {{ empathyGame.heartCount }}</span>
+                </div>
+                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                    <div class="bg-rose-500 h-full transition-all duration-300" :style="{width: ((empathyGame.currentIndex + 1)/empathyGame.scenarios.length)*100 + '%'}"></div>
+                </div>
+
+                <!-- 題目情境模擬 -->
+                <div class="p-6 bg-rose-50/50 rounded-3xl border border-rose-100/60 space-y-4">
+                    <div class="flex items-center gap-4">
+                        <span class="text-5xl">{{ empathyGame.currentScenario.avatar }}</span>
+                        <div>
+                            <h4 class="text-lg font-black text-slate-800">{{ empathyGame.currentScenario.character }}</h4>
+                            <span class="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">心情天氣：{{ empathyGame.currentScenario.moodWeather }}</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-rose-100/50">
+                        <p class="text-sm text-slate-600 font-bold leading-relaxed">
+                            「{{ empathyGame.currentScenario.context }}」
+                        </p>
+                    </div>
+                    <p class="text-sm text-slate-500 font-black">🗣️ 身為暖心小天使，你想對他合掌、溫柔地送上哪一句台語關懷呢？</p>
+                </div>
+
+                <!-- 回應選項 -->
+                <div class="space-y-3">
+                    <button v-for="opt in empathyGame.currentScenario.options" 
+                            :key="opt.word"
+                            @click="selectEmpathyOption(opt)"
+                            :disabled="empathyGame.selectedAnswer !== null"
+                            :class="getEmpathyOptionClass(opt)"
+                            class="w-full p-4 rounded-2xl border-2 text-left transition-all duration-200 flex flex-col relative justify-center">
+                        <span class="text-base font-black">{{ opt.word }}</span>
+                        <span class="text-xs font-bold text-slate-400 font-serif">{{ opt.pinyin }}</span>
+                        <span class="text-xs text-slate-500 font-bold mt-1">含義：{{ opt.meaning }}</span>
+                        
+                        <span v-if="empathyGame.selectedAnswer === opt.word && opt.isCorrect" class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-emerald-500">💖</span>
+                        <span v-else-if="empathyGame.selectedAnswer === opt.word && !opt.isCorrect" class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-rose-500">🤝</span>
+                    </button>
+                </div>
+
+                <!-- 下一個案例 -->
+                <div class="flex justify-end pt-2" v-if="empathyGame.selectedAnswer !== null">
+                    <button @click="nextEmpathyQuestion" 
+                            class="bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-md transition-all">
+                        {{ empathyGame.currentIndex === empathyGame.scenarios.length - 1 ? '觀看評量報告 ➔' : '下一個案例 ➔' }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- 同理心完成報告 -->
+            <div v-else class="text-center py-8 space-y-6">
+                <span class="text-7xl block animate-bounce">💖</span>
+                <h3 class="text-2xl font-black text-slate-800">你是一個超級溫暖的同理心大師！</h3>
+                <div class="bg-rose-50 p-6 rounded-3xl inline-block border border-rose-100">
+                    <p class="text-sm text-slate-500 mb-1">收集到的天使愛心</p>
+                    <p class="text-5xl font-black text-rose-600">❤️ {{ empathyGame.heartCount }}</p>
+                </div>
+                <p class="text-slate-500 text-sm max-w-sm mx-auto leading-relaxed">
+                    孩子，你今天用台語安慰了好多情緒低落、生氣、驚慌的同學，大家一定都能感受到你滿滿的溫情與力量喔！
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                    <button @click="restartEmpathyGame" 
+                            class="w-full sm:w-auto bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-lg shadow-rose-500/20 transition-all duration-200">
+                        🔄 重新幫助大家
+                    </button>
+                    <button @click="currentTab = 'certificate'" 
+                            class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-2xl text-base shadow-lg shadow-indigo-500/20 transition-all duration-200 flex items-center justify-center gap-2">
+                        🏆 領取同理心證書 ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: 心情播報台 ==================== -->
+        <section v-if="currentTab === 'checkin'" class="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-emerald-100 max-w-3xl mx-auto animate-fadeIn">
+            <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2 mb-4">
+                <span>🎤</span> 每日心情氣象主播 Check-in
+            </h2>
+            <p class="text-sm text-slate-500 font-bold mb-6">跟著引導點選你今天的情緒，產生一段完美的台語心情氣象播報吧！</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- 第一步與第二步：點選心情天氣 -->
+                <div class="space-y-6">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-black block w-max mb-3">第一步：選一個你今天的心情氣候 ☀️🌧️</span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button v-for="weather in checkin.weathers" 
+                                    :key="weather.name"
+                                    @click="selectCheckinWeather(weather)"
+                                    :class="checkin.selectedWeather?.name === weather.name ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-300' : 'border-slate-200 hover:bg-slate-50'"
+                                    class="p-4 rounded-2xl border-2 text-center transition-all flex flex-col items-center">
+                                <span class="text-4xl">{{ weather.icon }}</span>
+                                <span class="text-sm font-black text-slate-700 mt-2">{{ weather.name }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-if="checkin.selectedWeather">
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-black block w-max mb-3">第二步：選擇最精準的台語心情狀態</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button v-for="emo in checkin.selectedWeather.emotions" 
+                                    :key="emo.word"
+                                    @click="checkin.selectedEmotion = emo"
+                                    :class="checkin.selectedEmotion?.word === emo.word ? 'bg-emerald-500 text-white shadow-md' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'"
+                                    class="p-3 rounded-xl text-sm font-black transition-all flex flex-col items-center">
+                                <span>{{ emo.word }}</span>
+                                <span class="text-[10px] opacity-80">{{ emo.pinyin }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第三步：程度與原因 -->
+                <div class="space-y-6">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-black block w-max mb-3">第三步：你這種心情有多少呢？</span>
+                        <div class="flex gap-4">
+                            <label class="flex-1 p-3 bg-slate-50 rounded-2xl border-2 border-transparent cursor-pointer flex items-center justify-center gap-2 font-bold"
+                                   :class="{'border-emerald-500 bg-emerald-50': checkin.degree === 'tampoha'}">
+                                <input type="radio" value="tampoha" v-model="checkin.degree" class="accent-emerald-500 hidden">
+                                <span>🤏 有淡薄仔 (有一點)</span>
+                            </label>
+                            <label class="flex-1 p-3 bg-slate-50 rounded-2xl border-2 border-transparent cursor-pointer flex items-center justify-center gap-2 font-bold"
+                                   :class="{'border-emerald-500 bg-emerald-50': checkin.degree === 'tsiah'}">
+                                <input type="radio" value="tsiah" v-model="checkin.degree" class="accent-emerald-500 hidden">
+                                <span>🔥 足... (非常/很)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-black block w-max mb-3">第四步：為什麼會有這種心情？(選填理由)</span>
+                        <input type="text" v-model="checkin.reason" placeholder="例如：等一下欲考期尾考 / 阿母有切蘋果予我食" 
+                               class="w-full p-3 border-2 border-slate-200 focus:border-emerald-500 rounded-2xl text-sm focus:outline-none transition-all font-bold">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 心情氣象報告生成卡 -->
+            <div class="mt-8 bg-emerald-50/40 p-6 rounded-3xl border-2 border-dashed border-emerald-200/60 space-y-4">
+                <h3 class="text-lg font-black text-emerald-800 flex items-center gap-2">
+                    <span>🎙️</span> 今日心情氣象播報台稿
+                </h3>
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm text-center">
+                    <p class="text-xl md:text-2xl font-black text-slate-800 leading-relaxed font-serif">
+                        {{ checkinSentence }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button @click="speakCheckin" 
+                            :disabled="ttsLoading"
+                            class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3 px-6 rounded-2xl text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all">
+                        🔊 播放今日台語氣象報告
+                    </button>
+                    <button @click="copyCheckinText" 
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-black py-3 px-6 rounded-2xl text-sm flex items-center gap-2 transition-all">
+                        📋 複製我的心情氣象卡
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: 榮譽獎狀 (證書系統) ==================== -->
+        <section v-if="currentTab === 'certificate'" class="space-y-8 animate-fadeIn">
+            <!-- 證書設定面版 -->
+            <div class="bg-white rounded-3xl p-6 shadow-xl border border-indigo-100 max-w-3xl mx-auto space-y-6 no-print">
+                <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+                    <span>🏆</span> 打造你的「心情達人榮譽證書」
+                </h2>
+                <p class="text-xs text-slate-400">完成學習與配對挑戰的小天使，快寫下你的名字，製作一張專屬的認證獎狀，並點選「下載證書」保存吧！</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 輸入名字與徽章 -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-black text-slate-700 mb-2">🧑‍🎓 寫下你的名字 (請輸入姓名)：</label>
+                            <input type="text" v-model="certData.name" placeholder="例如：王小明 / 阿吉" 
+                                   class="w-full p-3 border-2 border-indigo-100 focus:border-indigo-500 rounded-2xl text-base focus:outline-none transition-all font-bold">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-black text-slate-700 mb-2">🏅 選擇你今天的「代表心情勳章」：</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button v-for="badge in certData.badges" 
+                                        :key="badge.icon"
+                                        @click="certData.selectedBadge = badge"
+                                        :class="certData.selectedBadge.icon === badge.icon ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-400' : 'border-slate-100 hover:bg-slate-50 bg-white'"
+                                        class="p-2 rounded-xl border-2 text-center transition-all duration-200 flex flex-col items-center">
+                                    <span class="text-2xl">{{ badge.icon }}</span>
+                                    <span class="text-[10px] font-bold text-slate-600 mt-1">{{ badge.name }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 選擇主題色系 -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-black text-slate-700 mb-2">🎨 選擇證書主題色彩：</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button v-for="theme in certData.themes" 
+                                        :key="theme.id"
+                                        @click="certData.selectedTheme = theme"
+                                        :class="certData.selectedTheme.id === theme.id ? 'border-indigo-600 ring-2 ring-indigo-400' : 'border-slate-200 hover:bg-slate-50'"
+                                        class="p-3 rounded-xl border-2 flex items-center gap-2 bg-white transition-all">
+                                    <span :class="theme.dotColor" class="w-4 h-4 rounded-full border border-black/10 inline-block"></span>
+                                    <span class="text-xs font-black text-slate-700">{{ theme.name }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100/60 space-y-1">
+                            <span class="text-xs font-bold text-indigo-700 block">💡 證書儲存新功能：</span>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                您可以點選<b>「💾 下載實體證書 (PNG 格式)」</b>，系統會自動在背景將證書繪製成精美的圖檔並啟動下載！您亦可直接透過印表機進行高畫質列印。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 證書本體預覽 -->
+            <div class="flex justify-center py-4">
+                <div id="certificate-print-area" 
+                     :class="certData.selectedTheme.bgClass"
+                     class="print-certificate-container w-full max-w-3xl rounded-[2rem] p-8 md:p-12 shadow-2xl border-8 border-double transition-all duration-500 relative overflow-hidden"
+                     style="border-color: #d97706; background-size: cover;">
+                     
+                    <!-- 背景細緻點紋 -->
+                    <div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="background-image: radial-gradient(circle, #000 10%, transparent 11%), radial-gradient(circle, #000 10%, transparent 11%); background-size: 20px 20px; background-position: 0 0, 10px 10px;"></div>
+                    
+                    <!-- 四角精美邊框裝飾 -->
+                    <div class="absolute top-4 left-4 text-amber-600 text-xl font-serif">⚜️</div>
+                    <div class="absolute top-4 right-4 text-amber-600 text-xl font-serif">⚜️</div>
+                    <div class="absolute bottom-4 left-4 text-amber-600 text-xl font-serif">⚜️</div>
+                    <div class="absolute bottom-4 right-4 text-amber-600 text-xl font-serif">⚜️</div>
+
+                    <div class="text-center space-y-6 relative z-10">
+                        <!-- 頂部榮譽勳章與標題 -->
+                        <div class="flex justify-center items-center gap-2">
+                            <span class="text-4xl animate-bounce">🌈</span>
+                            <span class="text-xs md:text-sm font-black tracking-[0.2em] text-amber-700 bg-amber-100/80 px-4 py-1.5 rounded-full border border-amber-300">台語與 SEL 學習認證</span>
+                            <span class="text-4xl animate-bounce">🌈</span>
+                        </div>
+
+                        <!-- 主標題 -->
+                        <h1 class="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-wider font-serif">
+                            情緒小達人榮譽證書
+                        </h1>
+
+                        <!-- 副標題 -->
+                        <p class="text-xs md:text-sm text-slate-500 font-bold tracking-widest uppercase">
+                            - 今仔日的心情氣象台 ‧ 結業證書 -
+                        </p>
+
+                        <!-- 名字呈現與底線 -->
+                        <div class="py-4">
+                            <p class="text-slate-400 text-sm font-bold">恭喜優秀的小朋友：</p>
+                            <div class="inline-block border-b-4 border-amber-600 px-8 py-2 my-2">
+                                <span class="text-2xl md:text-4xl font-black text-slate-800 tracking-wider">
+                                    {{ certData.name || '＿＿＿＿＿＿' }}
+                                </span>
+                            </div>
+                            <span class="text-slate-600 text-base font-bold ml-2">同學</span>
+                        </div>
+
+                        <!-- 證書正文 -->
+                        <div class="max-w-xl mx-auto space-y-4 text-slate-700 text-sm md:text-base leading-relaxed text-center font-bold font-serif px-4">
+                            <p>
+                                參加『今仔日的心情氣象台』日常情緒與 SEL 問候活動，
+                                表現極為出色！你學會了用標準台語命名心中的天氣與心情
+                                <span class="text-amber-600">【歡喜、輕鬆、鬱卒、受氣、緊張】</span>，
+                                更能展現同理心，在同儕需要時合掌送上溫暖的一句：
+                                <span class="text-emerald-600">「無要緊，加油！」</span>。
+                            </p>
+                            <p class="text-xs md:text-sm text-slate-500 italic mt-2">
+                                特頒此證，肯定你成為一位善於覺察自己、體貼他人、溫暖貼心的小天使！
+                            </p>
+                        </div>
+
+                        <!-- 底部簽章與徽章 -->
+                        <div class="grid grid-cols-3 gap-4 items-center pt-8 border-t border-dashed border-slate-300/60 max-w-2xl mx-auto">
+                            <!-- 頒發日期 -->
+                            <div class="text-left text-xs md:text-sm space-y-1 font-bold text-slate-500">
+                                <p>🗓️ 頒發日期</p>
+                                <p class="text-slate-700 font-black">{{ certData.todayDate }}</p>
+                            </div>
+
+                            <!-- 金色質感勳章 -->
+                            <div class="flex justify-center relative">
+                                <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-500 rounded-full flex items-center justify-center shadow-lg border-4 border-yellow-200 relative z-10 pulse-element">
+                                    <div class="w-16 h-16 md:w-20 md:h-20 border-2 border-dashed border-yellow-100 rounded-full flex flex-col items-center justify-center">
+                                        <span class="text-3xl md:text-4xl">{{ certData.selectedBadge.icon }}</span>
+                                        <span class="text-[9px] font-black text-amber-900 mt-0.5 tracking-tighter">{{ certData.selectedBadge.name }}</span>
+                                    </div>
+                                    <div class="absolute top-[80%] left-[20%] w-6 h-12 bg-amber-500 -rotate-12 rounded-b-md shadow-sm -z-10"></div>
+                                    <div class="absolute top-[80%] right-[20%] w-6 h-12 bg-amber-600 rotate-12 rounded-b-md shadow-sm -z-10"></div>
+                                </div>
+                            </div>
+
+                            <!-- 官方紅印章 -->
+                            <div class="text-right flex justify-end items-center gap-2">
+                                <div class="text-xs md:text-sm space-y-1 font-bold text-slate-500">
+                                    <p>🎙️ 頒發單位</p>
+                                    <p class="text-slate-800 font-black">心情氣象台台長</p>
+                                </div>
+                                <div class="w-12 h-12 md:w-14 md:h-14 border-4 border-red-600/80 rounded-xl flex items-center justify-center text-center p-1 font-serif text-[10px] md:text-xs font-black text-red-600/90 rotate-6 shadow-sm relative shrink-0">
+                                    <span class="leading-tight">心情<br>氣象印</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按鈕區 -->
+            <div class="flex flex-col sm:flex-row justify-center gap-3 max-w-lg mx-auto no-print">
+                <button @click="speakCertificate"
+                        :disabled="ttsLoading"
+                        class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-black py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all duration-200">
+                    🔊 聽台語朗讀獎狀
+                </button>
+                <button @click="downloadCertificate"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all duration-200">
+                    💾 下載實體證書
+                </button>
+                <button @click="printCertificate"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all duration-200">
+                    🖨️ 列印/PDF
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // ==================== 全域狀態 ====================
+                const currentTab = ref('explorer');
+                const ttsLoading = ref(false);
+                const toast = ref({ show: false, message: '', icon: '' });
+
+                // 彈出 Toast 訊息
+                const showToast = (message, type = 'info', icon = '💡') => {
+                    toast.value = { show: true, message, icon };
+                    setTimeout(() => {
+                        toast.value.show = false;
+                    }, 4000);
+                };
+
+                // 播放音效 (Web Audio API 模擬，免除外部資源限制)
+                const playSound = (type) => {
+                    try {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContext) return;
+                        const ctx = new AudioContext();
+                        
+                        if (type === 'success') {
+                            // 答對音效：兩聲悅耳的高音
+                            const osc1 = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc1.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc1.type = 'sine';
+                            osc1.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                            osc1.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+                            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                            osc1.start();
+                            osc1.stop(ctx.currentTime + 0.4);
+                        } else if (type === 'fail') {
+                            // 答錯音效：一聲低沈的降音
+                            const osc1 = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc1.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc1.type = 'sawtooth';
+                            osc1.frequency.setValueAtTime(220.00, ctx.currentTime); // A3
+                            osc1.frequency.exponentialRampToValueAtTime(110.00, ctx.currentTime + 0.3);
+                            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                            osc1.start();
+                            osc1.stop(ctx.currentTime + 0.3);
+                        } else if (type === 'click') {
+                            // 點擊音效
+                            const osc1 = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc1.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc1.type = 'sine';
+                            osc1.frequency.setValueAtTime(440, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+                            osc1.start();
+                            osc1.stop(ctx.currentTime + 0.05);
+                        }
+                    } catch (e) {
+                        console.log("Web Audio API not supported yet or context not authorized.");
+                    }
+                };
+
+                // ==================== TAB 1: 閃卡自修室數據與邏輯 ====================
+                const categories = [
+                    { id: 'all', name: '✨ 全部字詞' },
+                    { id: 'mood', name: '☀️ 心情氣象' },
+                    { id: 'greeting', name: '🤝 課堂日常與問候' },
+                    { id: 'empathy', name: '❤️ 同理心打氣' }
+                ];
+                const selectedCategory = ref('all');
+
+                const flashcards = ref([
+                    {
+                        category: 'mood',
+                        front: { text: "☀️ 歡喜 (huân-hí)" },
+                        back: { text: "快樂、高興。感覺心情非常陽光、舒服！" },
+                        hint: { text: "「阿母早起切蘋果予我食，我足歡喜！」" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "☀️ 輕鬆 (khin-sang)" },
+                        back: { text: "放鬆、不緊張。身體感覺輕飄飄、沒有壓力。" },
+                        hint: { text: "不用考試、開心地在草地上奔跑的感覺" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "🌧️ 鬱卒 (ut-tsut)" },
+                        back: { text: "鬱悶、心情低落。覺得無精打采、悶悶不樂。" },
+                        hint: { text: "下雨天不能出去玩時，悶悶的心情" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "🌧️ 失志 (sit-tsì)" },
+                        back: { text: "沮喪、氣餒。遇到挫折，覺得有些失去信心。" },
+                        hint: { text: "積木一直倒下來，覺得有點灰心" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "⚡️ 受氣 (siū-khì)" },
+                        back: { text: "生氣、發怒。心裡像有一把火，像打雷一樣！" },
+                        hint: { text: "玩具突然被搶走時，心裡好火大" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "🌫️ 緊張 (tín-tsiong)" },
+                        back: { text: "焦慮、緊張。心跳很快、手心出汗，看不清前方。" },
+                        hint: { text: "「等一下欲考期尾考，我感覺有淡薄仔緊張。」" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'mood',
+                        front: { text: "🌫️ 驚惶 (kiann-gîng)" },
+                        back: { text: "害怕、驚慌、不安。對未知的環境感到恐懼。" },
+                        hint: { text: "走到黑漆漆的地方，心裡毛毛、怕怕的" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'greeting',
+                        front: { text: "☀️ 𠢕早 (gâu-tsá)" },
+                        back: { text: "「早安！」老師和同學早上見面時溫馨的打招呼。" },
+                        hint: { text: "「老師，𠢕早！逐家，𠢕早！」" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'greeting',
+                        front: { text: "☀️ 食飽未 (tsiah-pá--bē)" },
+                        back: { text: "「吃飽了嗎？」台灣人最親切、最溫暖的關心問候語。" },
+                        hint: { text: "「阿吉，你食飽未？我有小點心分你食喔！」" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'greeting',
+                        front: { text: "🤝 你好 (lí-hó)" },
+                        back: { text: "「你好！」兩兩一組、看著對方眼睛時最基本的問候。" },
+                        hint: { text: "和新朋友面對面、手拉手打招呼的第一句話" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'greeting',
+                        front: { text: "🤝 多謝 (to-siā)" },
+                        back: { text: "「謝謝！」感謝對方給予幫助或溫馨問候時的常用語。" },
+                        hint: { text: "當別人送你東西或稱讚你時要說的話" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'greeting',
+                        front: { text: "🤝 免客氣 (bián-kheh-khì)" },
+                        back: { text: "「不用客氣！」當別人跟你道謝時，大方回應的禮貌話語。" },
+                        hint: { text: "回應別人的「多謝」時，可以溫柔地說這句" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'empathy',
+                        front: { text: "❤️ 無要緊 (bô-iàu-kín)" },
+                        back: { text: "「沒關係、不要緊！」當同學感到難過、犯錯或受挫時，安慰他的第一句話。" },
+                        hint: { text: "同學不小心弄倒積木，我們可以溫柔地對他說：「無要緊！」" },
+                        isFlipped: false
+                    },
+                    {
+                        category: 'empathy',
+                        front: { text: "❤️ 加油 (ka-iû)" },
+                        back: { text: "「加油！」給予心情鬱卒或失志的同學力量與支持。" },
+                        hint: { text: "「無要緊，加油！我們作伙把積木疊起來！」" },
+                        isFlipped: false
+                    }
+                ]);
+
+                const filteredCards = computed(() => {
+                    if (selectedCategory.value === 'all') return flashcards.value;
+                    return flashcards.value.filter(c => c.category === selectedCategory.value);
+                });
+
+                const toggleCard = (card) => {
+                    playSound('click');
+                    card.isFlipped = !card.isFlipped;
+                };
+
+                const getCardCategoryName = (card) => {
+                    if (card.category === 'mood') return '心情氣象';
+                    if (card.category === 'greeting') return '問候語';
+                    return '同理心打氣';
+                };
+
+                const getEmojiFromCard = (card) => {
+                    const text = card.front.text;
+                    const match = text.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDE4F]|[\u2600-\u27BF]/);
+                    return match ? match[0] : '✨';
+                };
+
+                const extractMainText = (text) => {
+                    return text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDE4F]|[\u2600-\u27BF]/g, '').split('(')[0].trim();
+                };
+
+                const extractPinyin = (text) => {
+                    const match = text.match(/\(([^)]+)\)/);
+                    return match ? match[1] : '';
+                };
+
+                // 語音播放系統 (串接 Gemini L16 PCM 或是瀏覽器語音備援)
+                const speakWithGemini = async (textToSpeak) => {
+                    ttsLoading.value = true;
+                    try {
+                        const payload = {
+                            contents: [{
+                                parts: [{ text: `請使用流暢優美的台灣台語發音唸出這段情緒教育詞句，情緒要親切溫柔：${textToSpeak}` }]
+                            }],
+                            generationConfig: {
+                                responseModalities: ["AUDIO"],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: { voiceName: "Autonoe" } // 使用親切柔和的聲音
+                                    }
+                                }
+                            },
+                            model: "gemini-2.5-flash-preview-tts"
+                        };
+
+                        const apiKey = ""; // canvas runtime 會自動代入 API 密鑰
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const result = await response.json();
+                        const part = result?.candidates?.[0]?.content?.parts?.[0];
+                        const audioData = part?.inlineData?.data;
+                        const mimeType = part?.inlineData?.mimeType;
+
+                        if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                            const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                            const pcmData = base64ToArrayBuffer(audioData);
+                            const pcm16 = new Int16Array(pcmData);
+                            const wavBlob = pcmToWav(pcm16, sampleRate);
+                            const audioUrl = URL.createObjectURL(wavBlob);
+                            
+                            const audio = new Audio(audioUrl);
+                            audio.play();
+                        } else {
+                            throw new Error("API 沒有回傳正確的音訊");
+                        }
+                    } catch (e) {
+                        console.warn("Gemini TTS 串接失敗或無密鑰，改用語音備援合成 (Web Speech API) 進行擬真發音：", e);
+                        // 備援語音合成：Web Speech API (會選用台灣中文或台語類似腔調讀出，或提供家長老師引導朗讀)
+                        const u = new SpeechSynthesisUtterance(textToSpeak);
+                        u.lang = 'zh-TW';
+                        u.rate = 0.85; // 慢速以便幼兒學習
+                        window.speechSynthesis.speak(u);
+                    } finally {
+                        ttsLoading.value = false;
+                    }
+                };
+
+                // base64 轉 ArrayBuffer 輔助函數
+                function base64ToArrayBuffer(base64) {
+                    const binaryString = window.atob(base64);
+                    const len = binaryString.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    return bytes.buffer;
+                }
+
+                // 核心算法：PCM16 L16 連續流封裝成標準可播放的 WAV Blob
+                function pcmToWav(samples, sampleRate) {
+                    const buffer = new ArrayBuffer(44 + samples.length * 2);
+                    const view = new DataView(buffer);
+                    
+                    function writeString(view, offset, string) {
+                        for (let i = 0; i < string.length; i++) {
+                            view.setUint8(offset + i, string.charCodeAt(i));
+                        }
+                    }
+
+                    writeString(view, 0, 'RIFF');
+                    view.setUint32(4, 36 + samples.length * 2, true);
+                    writeString(view, 8, 'WAVE');
+                    writeString(view, 12, 'fmt ');
+                    view.setUint32(16, 16, true);
+                    view.setUint16(20, 1, true); // PCM 格式
+                    view.setUint16(22, 1, true); // 單聲道
+                    view.setUint32(24, sampleRate, true);
+                    view.setUint32(28, sampleRate * 2, true);
+                    view.setUint16(32, 2, true);
+                    view.setUint16(34, 16, true);
+                    writeString(view, 36, 'data');
+                    view.setUint32(40, samples.length * 2, true);
+
+                    let offset = 44;
+                    for (let i = 0; i < samples.length; i++, offset += 2) {
+                        view.setInt16(offset, samples[i], true);
+                    }
+                    return new Blob([buffer], { type: 'audio/wav' });
+                }
+
+                const speakText = (card) => {
+                    const phrase = extractMainText(card.front.text);
+                    speakWithGemini(phrase);
+                };
+
+                const speakHint = (card) => {
+                    speakWithGemini(card.hint.text);
+                };
+
+
+                // ==================== TAB 2: 氣象配對賽遊戲狀態 ====================
+                const matchGame = ref({
+                    currentIndex: 0,
+                    score: 0,
+                    selectedAnswer: null,
+                    isFinished: false,
+                    questions: [
+                        {
+                            emoji: '☀️',
+                            title: '看到阿母切蘋果，心裡暖洋洋像太陽一樣，是哪一個台語情緒？',
+                            options: [
+                                { word: '歡喜', pinyin: 'huân-hí', meaning: '快樂高興', isCorrect: true },
+                                { word: '受氣', pinyin: 'siū-khì', meaning: '生氣發怒', isCorrect: false },
+                                { word: '鬱卒', pinyin: 'ut-tsut', meaning: '鬱悶低落', isCorrect: false },
+                                { word: '緊張', pinyin: 'tín-tsiong', meaning: '焦慮不安', isCorrect: false }
+                            ]
+                        },
+                        {
+                            emoji: '🌧️',
+                            title: '下雨天不能去公園盪鞦韆，無精打采悶悶不樂，是什麼心情？',
+                            options: [
+                                { word: '輕鬆', pinyin: 'khin-sang', meaning: '放鬆沒壓力', isCorrect: false },
+                                { word: '驚惶', pinyin: 'kiann-gîng', meaning: '害怕慌張', isCorrect: false },
+                                { word: '鬱卒', pinyin: 'ut-tsut', meaning: '鬱悶低落', isCorrect: true },
+                                { word: '歡喜', pinyin: 'huân-hí', meaning: '高興快樂', isCorrect: false }
+                            ]
+                        },
+                        {
+                            emoji: '⚡️',
+                            title: '心裡好像打雷落大雨，有一把火在燒，玩具突然被搶走時：',
+                            options: [
+                                { word: '失志', pinyin: 'sit-tsì', meaning: '沮喪灰心', isCorrect: false },
+                                { word: '受氣', pinyin: 'siū-khì', meaning: '生氣發怒', isCorrect: true },
+                                { word: '輕鬆', pinyin: 'khin-sang', meaning: '放鬆自如', isCorrect: false },
+                                { word: '驚惶', pinyin: 'kiann-gîng', meaning: '恐懼不安', isCorrect: false }
+                            ]
+                        },
+                        {
+                            emoji: '🌫️',
+                            title: '等一下就要上台說故事了，心跳得好快，看不清前方，這是什麼感覺？',
+                            options: [
+                                { word: '歡喜', pinyin: 'huân-hí', meaning: '開心快樂', isCorrect: false },
+                                { word: '輕鬆', pinyin: 'khin-sang', meaning: '放鬆舒服', isCorrect: false },
+                                { word: '緊張', pinyin: 'tín-tsiong', meaning: '焦慮不安', isCorrect: true },
+                                { word: '受氣', pinyin: 'siū-khì', meaning: '生氣發怒', isCorrect: false }
+                            ]
+                        },
+                        {
+                            emoji: '🌧️',
+                            title: '好不容易疊好的積木全部倒在地上，覺得有些失去信心、灰心，是：',
+                            options: [
+                                { word: '失志', pinyin: 'sit-tsì', meaning: '沮喪氣餒', isCorrect: true },
+                                { word: '歡喜', pinyin: 'huân-hí', meaning: '快樂高興', isCorrect: false },
+                                { word: '輕鬆', pinyin: 'khin-sang', meaning: '放鬆舒服', isCorrect: false },
+                                { word: '緊張', pinyin: 'tín-tsiong', meaning: '焦慮緊繃', isCorrect: false }
+                            ]
+                        }
+                    ],
+                    currentQuestion: null
+                });
+
+                const initMatchGame = () => {
+                    matchGame.value.currentIndex = 0;
+                    matchGame.value.score = 0;
+                    matchGame.value.selectedAnswer = null;
+                    matchGame.value.isFinished = false;
+                    matchGame.value.currentQuestion = matchGame.value.questions[0];
+                };
+
+                const selectMatchOption = (option) => {
+                    matchGame.value.selectedAnswer = option.word;
+                    if (option.isCorrect) {
+                        matchGame.value.score += 20;
+                        playSound('success');
+                        showToast('答對了！你對台語情緒詞彙很敏銳喔！', 'success', '🎉');
+                    } else {
+                        playSound('fail');
+                        showToast('再想看看喔！可以看天氣大圖提示！', 'error', '💡');
+                    }
+                };
+
+                const getOptionClass = (option) => {
+                    const selected = matchGame.value.selectedAnswer;
+                    if (!selected) return 'border-slate-200 hover:border-sky-300 hover:bg-sky-50 bg-white';
+                    
+                    if (option.isCorrect) return 'border-emerald-500 bg-emerald-50 text-emerald-800';
+                    if (selected === option.word && !option.isCorrect) return 'border-rose-500 bg-rose-50 text-rose-800';
+                    return 'border-slate-100 bg-slate-50/50 text-slate-400 cursor-not-allowed';
+                };
+
+                const nextMatchQuestion = () => {
+                    playSound('click');
+                    if (matchGame.value.currentIndex < matchGame.value.questions.length - 1) {
+                        matchGame.value.currentIndex++;
+                        matchGame.value.selectedAnswer = null;
+                        matchGame.value.currentQuestion = matchGame.value.questions[matchGame.value.currentIndex];
+                    } else {
+                        matchGame.value.isFinished = true;
+                    }
+                };
+
+                const restartMatchGame = () => {
+                    playSound('click');
+                    initMatchGame();
+                };
+
+                // ==================== TAB 3: 暖心小天使 (SEL) ====================
+                const empathyGame = ref({
+                    currentIndex: 0,
+                    heartCount: 0,
+                    selectedAnswer: null,
+                    isFinished: false,
+                    scenarios: [
+                        {
+                            character: '阿明 (同學)',
+                            avatar: '👦',
+                            moodWeather: '🌧️ 落雨天 - 鬱卒',
+                            context: '阿明今天體育課跑步跌倒了，看著大腿擦傷，眼眶紅紅地坐在走廊樓梯，悶悶不樂一言不發。',
+                            options: [
+                                { word: '「無要緊，加油！我陪你去保健室。」', meaning: '沒關係，加油！我陪你去保健室。', isCorrect: true },
+                                { word: '「多謝！免客氣！」', meaning: '謝謝！不用客氣！(不符情境)', isCorrect: false },
+                                { word: '「食飽未？我有帶小點心。」', meaning: '吃飽了沒？(無法立即撫平傷痛)', isCorrect: false }
+                            ]
+                        },
+                        {
+                            character: '小華 (同學)',
+                            avatar: '👧',
+                            moodWeather: '⚡️ 西北雨 - 受氣',
+                            context: '小華辛辛苦苦疊的漂亮彩色積木城堡，不小心被後方的同學揮手撞倒，小華生氣地跺腳、眼眶含淚。',
+                            options: [
+                                { word: '「你好，多謝你！」', meaning: '你好，謝謝你！(不符情緒安慰)', isCorrect: false },
+                                { word: '「無要緊，加油！我們作伙再疊一個更讚的城堡！」', meaning: '沒關係，加油！我們一起再疊一個！', isCorrect: true },
+                                { word: '「𠢕早！食飽未？」', meaning: '早安！吃飽沒？(完全答非所問)', isCorrect: false }
+                            ]
+                        },
+                        {
+                            character: '阿吉 (你的好麻吉)',
+                            avatar: '🐵',
+                            moodWeather: '🌫️ 起大霧 - 緊張',
+                            context: '等一下輪到阿吉上台參加全校台語朗讀比賽，他緊張到雙手冰冷、手心出汗，心跳好快。',
+                            options: [
+                                { word: '「免客氣，祝你身體健康！」', meaning: '不用客氣，祝你身體健康！(不夠應景)', isCorrect: false },
+                                { word: '「無要緊，加油！你練習足認真，一定免緊張！」', meaning: '不要緊，加油！你練習很認真，一定沒問題！', isCorrect: true }
+                            ]
+                        }
+                    ],
+                    currentScenario: null
+                });
+
+                const initEmpathyGame = () => {
+                    empathyGame.value.currentIndex = 0;
+                    empathyGame.value.heartCount = 0;
+                    empathyGame.value.selectedAnswer = null;
+                    empathyGame.value.isFinished = false;
+                    empathyGame.value.currentScenario = empathyGame.value.scenarios[0];
+                };
+
+                const selectEmpathyOption = (option) => {
+                    empathyGame.value.selectedAnswer = option.word;
+                    if (option.isCorrect) {
+                        empathyGame.value.heartCount++;
+                        playSound('success');
+                        showToast('太棒了！你的台語安慰充滿溫暖力量！', 'success', '💖');
+                    } else {
+                        playSound('fail');
+                        showToast('再體會一下同學此刻的心情需求喔！', 'warning', '🤝');
+                    }
+                };
+
+                const getEmpathyOptionClass = (option) => {
+                    const selected = empathyGame.value.selectedAnswer;
+                    if (!selected) return 'border-slate-200 hover:border-rose-300 hover:bg-rose-50 bg-white';
+                    
+                    if (option.isCorrect) return 'border-emerald-500 bg-emerald-50 text-emerald-800';
+                    if (selected === option.word && !option.isCorrect) return 'border-rose-400 bg-rose-50/50 text-rose-800';
+                    return 'border-slate-100 bg-slate-50/50 text-slate-400 cursor-not-allowed';
+                };
+
+                const nextEmpathyQuestion = () => {
+                    playSound('click');
+                    if (empathyGame.value.currentIndex < empathyGame.value.scenarios.length - 1) {
+                        empathyGame.value.currentIndex++;
+                        empathyGame.value.selectedAnswer = null;
+                        empathyGame.value.currentScenario = empathyGame.value.scenarios[empathyGame.value.currentIndex];
+                    } else {
+                        empathyGame.value.isFinished = true;
+                    }
+                };
+
+                const restartEmpathyGame = () => {
+                    playSound('click');
+                    initEmpathyGame();
+                };
+
+
+                // ==================== TAB 4: 心情播報台資料與邏輯 ====================
+                const checkin = ref({
+                    degree: 'tampoha', // tampoha (有一點) / tsiah (非常)
+                    reason: '',
+                    selectedWeather: null,
+                    selectedEmotion: null,
+                    weathers: [
+                        {
+                            icon: '☀️',
+                            name: '晴天',
+                            emotions: [
+                                { word: '歡喜', pinyin: 'huân-hí', meaning: '高興快樂' },
+                                { word: '輕鬆', pinyin: 'khin-sang', meaning: '放鬆自在' }
+                            ]
+                        },
+                        {
+                            icon: '🌧️',
+                            name: '雨天',
+                            emotions: [
+                                { word: '鬱卒', pinyin: 'ut-tsut', meaning: '低落沮喪' },
+                                { word: '失志', pinyin: 'sit-tsì', meaning: '灰心失去信心' }
+                            ]
+                        },
+                        {
+                            icon: '⚡️',
+                            name: '打雷',
+                            emotions: [
+                                { word: '受氣', pinyin: 'siū-khì', meaning: '生氣發怒' }
+                            ]
+                        },
+                        {
+                            icon: '🌫️',
+                            name: '起霧',
+                            emotions: [
+                                { word: '緊張', pinyin: 'tín-tsiong', meaning: '焦慮不安' },
+                                { word: '驚惶', pinyin: 'kiann-gîng', meaning: '害怕退縮' }
+                            ]
+                        }
+                    ]
+                });
+
+                // 選擇情緒精確詞彙
+                const selectCheckinWeather = (weather) => {
+                    playSound('click');
+                    checkin.value.selectedWeather = weather;
+                    // 自動預選第一個情緒
+                    checkin.value.selectedEmotion = weather.emotions[0];
+                };
+
+                // 自動編譯出播報台台語句型
+                const checkinSentence = computed(() => {
+                    if (!checkin.value.selectedEmotion) {
+                        return "我今仔日感覺足歡喜，因為早起阿母有切蘋果予我食。";
+                    }
+                    const degText = checkin.value.degree === 'tampoha' ? '有淡薄仔' : '足';
+                    const emoText = `${checkin.value.selectedEmotion.word} (${checkin.value.selectedEmotion.pinyin})`;
+                    const reasonText = checkin.value.reason ? `，因為${checkin.value.reason}` : '';
+                    
+                    return `「我今仔日感覺${degText}${emoText}${reasonText}。」`;
+                });
+
+                // 播報我的心情語音
+                const speakCheckin = () => {
+                    if (!checkin.value.selectedEmotion) return;
+                    
+                    const degPron = checkin.value.degree === 'tampoha' ? '有淡薄仔' : '足';
+                    const emoPron = checkin.value.selectedEmotion.word;
+                    const reasonPron = checkin.value.reason ? `，因為${checkin.value.reason}` : '';
+                    
+                    const prompt = `我今仔日感覺${degPron}${emoPron}${reasonPron}`;
+                    speakWithGemini(prompt);
+                };
+
+                // 複製心情播報卡文字
+                const copyCheckinText = () => {
+                    playSound('click');
+                    const textToCopy = `今仔日心情氣象播報台：\n${checkinSentence.value}\n（意即：我今天感覺 ${checkin.value.degree === 'tsiah' ? '非常' : '有一點'} ${checkin.value.selectedEmotion.meaning}。理由：${checkin.value.reason || '無'}）`;
+                    
+                    // 遵循 CSP 安全規格之複製手法
+                    const el = document.createElement('textarea');
+                    el.value = textToCopy;
+                    document.body.appendChild(el);
+                    el.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(el);
+
+                    showToast("成功複製我的心情播報卡！可以貼到聯絡簿或分享喔！", "success", "📋");
+                };
+
+
+                // ==================== TAB 5: 榮譽獎狀 (證書系統) 資料與邏輯 ====================
+                const certData = ref({
+                    name: '',
+                    todayDate: new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' }),
+                    selectedBadge: { icon: '🌈', name: '氣象達人' },
+                    selectedTheme: { 
+                        id: 'gold', 
+                        name: '經典陽光金', 
+                        dotColor: 'bg-amber-400', 
+                        bgClass: 'bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 border-amber-600' 
+                    },
+                    badges: [
+                        { icon: '🌈', name: '氣象達人' },
+                        { icon: '☀️', name: '溫暖小太陽' },
+                        { icon: '🤝', name: '社交高手' },
+                        { icon: '🍀', name: '好心情使者' }
+                    ],
+                    themes: [
+                        { id: 'gold', name: '經典陽光金', dotColor: 'bg-amber-400', bgClass: 'bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 border-amber-600' },
+                        { id: 'blue', name: '朝氣晴空藍', dotColor: 'bg-sky-400', bgClass: 'bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-100 border-sky-600' },
+                        { id: 'pink', name: '幸福小櫻花', dotColor: 'bg-pink-400', bgClass: 'bg-gradient-to-br from-pink-50 via-rose-50 to-amber-50 border-rose-600' },
+                        { id: 'green', name: '活力幸運綠', dotColor: 'bg-emerald-400', bgClass: 'bg-gradient-to-br from-emerald-50 via-teal-50 to-yellow-50 border-emerald-600' }
+                    ]
+                });
+
+                // 台語念出證書
+                const speakCertificate = () => {
+                    const student = certData.value.name ? certData.value.name : '優秀的小朋友';
+                    const certPrompt = `恭喜優秀的學生 ${student} 榮獲心情小達人榮譽證書！你今仔日參加今仔日的心情氣象台，學會用台語歡喜、輕鬆、鬱卒、受氣與緊張，閣展現同理心，向同學講：無要緊，加油！祝你平安順序，身體健康！`;
+                    speakWithGemini(certPrompt);
+                };
+
+                // 開啟瀏覽器列印對話框
+                const printCertificate = () => {
+                    playSound('click');
+                    window.print();
+                };
+
+                // 核心功能：使用 html2canvas 渲染證書本體為高畫質圖檔並啟動下載
+                const downloadCertificate = () => {
+                    playSound('click');
+                    showToast('正在為您打包精美證書，請稍候...', 'info', '⏳');
+                    
+                    const certArea = document.getElementById('certificate-print-area');
+                    if (!certArea) {
+                        showToast('找不到證書元件，請重試！', 'error', '❌');
+                        return;
+                    }
+
+                    // 設定高解像度與 CORS 跨域支援
+                    html2canvas(certArea, {
+                        useCORS: true,
+                        scale: 2, // 2倍高畫質防模糊
+                        backgroundColor: null,
+                        logging: false
+                    }).then(canvas => {
+                        try {
+                            const imgData = canvas.toDataURL('image/png');
+                            const downloadLink = document.createElement('a');
+                            const fileName = certData.value.name 
+                                ? `${certData.value.name}_心情小達人榮譽證書.png`
+                                : '心情小達人榮譽證書.png';
+                            
+                            downloadLink.download = fileName;
+                            downloadLink.href = imgData;
+                            document.body.appendChild(downloadLink);
+                            downloadLink.click();
+                            document.body.removeChild(downloadLink);
+                            
+                            showToast('證書下載成功！恭喜你！', 'success', '🏆');
+                        } catch (err) {
+                            console.error("下載證書失敗: ", err);
+                            showToast('證書圖片打包失敗，建議您點擊「列印」儲存為 PDF！', 'error', '💡');
+                        }
+                    });
+                };
+
+
+                // ==================== 生命週期掛載 ====================
+                onMounted(() => {
+                    // 初始化時預設選擇晴天
+                    selectCheckinWeather(checkin.value.weathers[0]);
+                    
+                    // 初始化配對賽
+                    initMatchGame();
+                    // 初始化同理心挑戰
+                    initEmpathyGame();
+                });
+
+                return {
+                    currentTab,
+                    ttsLoading,
+                    toast,
+                    showToast,
+                    playSound,
+                    
+                    // 閃卡自修室
+                    flashcards,
+                    categories,
+                    selectedCategory,
+                    filteredCards,
+                    toggleCard,
+                    getCardCategoryName,
+                    getEmojiFromCard,
+                    extractMainText,
+                    extractPinyin,
+                    speakText,
+                    speakHint,
+
+                    // 遊戲 1: 氣象配對賽
+                    matchGame,
+                    selectMatchOption,
+                    getOptionClass,
+                    nextMatchQuestion,
+                    restartMatchGame,
+
+                    // 遊戲 2: 暖心小天使
+                    empathyGame,
+                    selectEmpathyOption,
+                    getEmpathyOptionClass,
+                    nextEmpathyQuestion,
+                    restartEmpathyGame,
+
+                    // 遊戲 3: 心情播報台
+                    checkin,
+                    selectCheckinWeather,
+                    checkinSentence,
+                    speakCheckin,
+                    copyCheckinText,
+
+                    // 遊戲 4: 證書系統
+                    certData,
+                    speakCertificate,
+                    printCertificate,
+                    downloadCertificate
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
